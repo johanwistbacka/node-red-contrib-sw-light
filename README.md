@@ -1,4 +1,4 @@
-# SW Light — v0.1.31
+# SW Light — v0.1.32
 
 A reusable Node-RED node for a Home Assistant `light.*` Entity, Multiple entities, Label, Area or Group. Select an
 existing HA server, select a target, deploy in a **development** environment,
@@ -15,23 +15,32 @@ and integration only. With a fixed Action, a normal timestamp Inject is enough.
 Report bugs and request support in the
 [GitHub issue tracker](https://github.com/johanwistbacka/node-red-contrib-sw-light/issues).
 
-## HA contrib compatibility in 0.1.31
+## Provider API checks in 0.1.32
 
-Accept HA contrib **>=0.80.3 <0.84.0**, including 0.82.0 and 0.83.0, in both
-npm peer resolution and the runtime adapter. This removes SW Light's peer-range
-conflict when installing packages alongside HA contrib 0.83.0.
-No light-command or output behavior changes.
+HA contrib **>=0.80.3 <1.0.0** is accepted without a new SW Light version for
+each provider minor update. The adapter checks the shared client's state,
+service, registry transport, subscription, event-bus and readiness interfaces
+before using it. Missing APIs produce an explicit incompatibility error and
+revoke any previous client handle, subscriptions and cached observations.
+Prereleases and provider 1.x remain outside this policy.
 
-The provider's known registry disconnect defect also reproduces on 0.82.0 and
-0.83.0. The opt-in repair CLI remains restricted to 0.80.3/0.81.0 and refuses
-newer versions. API compatibility does not establish reliable HA restart recovery.
+Published-provider integration tests cover **0.80.3, 0.81.0, 0.82.0, 0.83.0,
+0.84.0, 0.85.0, 0.85.1 and 0.85.2**. Later 0.x releases are accepted when their
+API shape matches; this is not a claim that unreleased versions have been
+tested. Changed event payloads, subscription behavior or service semantics may
+still require an adapter update even when the expected methods exist.
 
-**Dependency security:** reviewed HA contrib versions pin `jsonata@2.1.0`, which
-has known code-execution and resource-exhaustion advisories. SW Light does not
-evaluate JSONata, but the provider does. Use trusted expressions only; the lasting
-fix is a provider release using a patched JSONata version (at least 2.2.1 for
-these advisories). Do not use `npm audit fix --force` to downgrade the provider.
-See the [JSONata advisory](https://github.com/jsonata-js/jsonata/security/advisories/GHSA-2943-5xfg-gq5f).
+HA contrib 0.84+ replaces its lowdb storage with Node-RED context storage.
+The provider owns that migration; select a persistent context store in its HA
+sidebar if its data must survive restarts. SW Light's own configuration is
+unchanged.
+
+The reviewed 0.84/0.85 packages use JSONata 2.3.0 and fix the previously reproduced
+registry-disconnect crash. Automated tests verify that case without a repair.
+Connected registry errors can still surface as provider errors. Older 0.80–0.83
+packages retain the previously documented JSONata 2.1.0 and registry risks.
+The opt-in repair CLI remains restricted to exact 0.80.3/0.81.0 artifacts and
+refuses newer versions; installation never patches the provider automatically.
 
 ## Status timestamps in 0.1.30
 
@@ -63,7 +72,7 @@ lights. Absolute and relative brightness commands preserve temperature while
 on. Explicit message color and manual override retain their precedence.
 
 For a local installation, use the uniquely versioned archive
-`johanwistbacka-node-red-contrib-sw-light-0.1.31.tgz` and restart Node-RED.
+`johanwistbacka-node-red-contrib-sw-light-0.1.32.tgz` and restart Node-RED.
 
 ## Area and multiple entities since 0.1.16
 
@@ -210,7 +219,7 @@ or, with Node-RED stopped, run these commands in its user directory:
 
 ```sh
 npm uninstall node-red-contrib-sw-light
-npm install @johanwistbacka/node-red-contrib-sw-light@0.1.31
+npm install @johanwistbacka/node-red-contrib-sw-light@0.1.32
 ```
 
 Restart Node-RED and reload the editor. Existing flow nodes retain type
@@ -228,11 +237,11 @@ after provider updates. Installing SW Light alone does not patch the provider.
 
 
 Requires Node.js >=18.2.0, Node-RED >=3.1.1 and
-`node-red-contrib-home-assistant-websocket` **>=0.80.3 <0.84.0**. The adapter
+`node-red-contrib-home-assistant-websocket` **>=0.80.3 <1.0.0**. The adapter
 uses that package's internal shared-client module and has been checked against
-the published 0.80.3, 0.81.0, 0.82.0 and 0.83.0 packages. HA contrib 0.81–0.83
+the published 0.80.3, 0.81.0, 0.82.0, 0.83.0, 0.84.0, 0.85.0, 0.85.1 and 0.85.2 packages. HA contrib 0.81–0.85
 requires Node.js >=20. It does not require the HA Node-RED companion integration.
-HA contrib 0.80.3 requires Home Assistant >=2023.12; 0.81–0.83 document HA >=2024.3. Label targets additionally
+HA contrib 0.80.3 requires Home Assistant >=2023.12; 0.81–0.85 document HA >=2024.3. Label targets additionally
 require HA >=2024.4 (the Label registry). Area targets fetch only entity, device
 and area registries and do not require the Label API. Numeric bounds and
 capabilities are read from the selected light.
@@ -241,13 +250,13 @@ This is an experimental development release. The 0.1.13 runtime was installed
 from its frozen archive and verified after restart in local Node-RED 5.0.7 with
 HA contrib 0.80.3 and the existing Home Assistant server. The new candidate adds
 Area, Multiple entities and Group runtime/editor support to that tested baseline. The adapter uses internal HA contrib APIs;
-compatibility outside >=0.80.3 <0.84.0 is unsupported. Structural diagnostics
+provider 1.x and prereleases are unsupported. Structural diagnostics
 are opt-in. Test with a development light before relying on this node.
 
 To install this version from npm when available, run in your Node-RED user directory:
 
 ```sh
-npm install @johanwistbacka/node-red-contrib-sw-light@0.1.31
+npm install @johanwistbacka/node-red-contrib-sw-light@0.1.32
 ```
 
 To install the version currently published under npm latest:
@@ -275,12 +284,12 @@ fallback retains the geometric noon-horizon rule despite SunCalc's new apparent
 altitude output. The configured
 Kelvin curve and command behavior are unchanged, although event times and
 calculated temperatures may differ slightly from releases using SunCalc 1.9.0.
-The HA contrib peer range and runtime guard accept >=0.80.3 <0.84.0.
-Published-provider integration tests cover 0.80.3, 0.81.0, 0.82.0 and 0.83.0,
-including read-only use of the shared state/service objects returned by 0.83.0.
-Live HA/device behavior on 0.82/0.83 has not been verified.
+The HA contrib peer range accepts stable >=0.80.3 <1.0.0. Runtime API checks
+replace the previous per-minor allowlist. Published-provider tests include
+0.84.0 and 0.85.0–0.85.2; live HA/device behavior on those versions has not been
+verified for this candidate.
 
-The current development release uses the normal SemVer version `0.1.31` and
+The current development release uses the normal SemVer version `0.1.32` and
 npm tag `latest` for Node-RED compatibility. This version remains experimental;
 it is not a SemVer prerelease. Every installation/publication candidate needs a
 unique version. Use `npm version patch --no-git-tag-version` for the next normal
@@ -307,9 +316,9 @@ retain the prefixed lines and any relevant error/stack. Remove the environment
 setting and restart when troubleshooting is finished.
 
 The adapter follows the accessor used by official Current State and Action,
-using one Node module resolution anchored at `RED.settings.userDir`. HA contrib
-The reviewed 0.80–0.83 versions expose no documented public third-party transport API or client method
-on their server config node. The internal dependency remains isolated and bounded;
+using one Node module resolution anchored at `RED.settings.userDir`.
+The reviewed 0.80–0.85 versions expose no documented public third-party transport API or client method
+on their server config node. The internal dependency remains isolated with structural runtime API checks;
 there is no `require.cache` scan or search for alternate package copies.
 
 ## Configuration
@@ -501,7 +510,7 @@ Adaptive Lighting, including sun/time and sleep settings.
 
 ### Real-world verification
 
-1. Install the local 0.1.31 archive, restart Node-RED, and verify its startup
+1. Install the local 0.1.32 archive, restart Node-RED, and verify its startup
    version. Use a test light with `color_temp` support. Connect both outputs to Debug.
 2. In HA, expose the profile's configuration attributes for automatic discovery
    (or select it under Advanced). Keep its main switch off, use color-temperature
@@ -533,14 +542,14 @@ Actual Adaptive Lighting version, exposed configuration, sleep behavior, lamp
 latency/rounding and the two-action race still require verification on your HA
 installation. Automated tests mock that service boundary, not its algorithm.
 
-## Test the updated 0.1.31 in your HA Node-RED installation
+## Test the updated 0.1.32 in your HA Node-RED installation
 
 1. Save/export your current test flow. Transfer the frozen local
-   `johanwistbacka-node-red-contrib-sw-light-0.1.31.tgz` to the Node-RED host. Check that HA contrib
-   is within >=0.80.3 <0.84.0 (Node.js >=20 for 0.81–0.83).
+   `johanwistbacka-node-red-contrib-sw-light-0.1.32.tgz` to the Node-RED host. Check that HA contrib
+   is within >=0.80.3 <1.0.0 (Node.js >=20 for 0.81–0.85).
 2. In a terminal for that Node-RED instance, find **User directory** in its
    startup log. Change to that directory (not a global npm directory) and run
-   `npm install ./johanwistbacka-node-red-contrib-sw-light-0.1.31.tgz --ignore-scripts --no-audit --no-fund`.
+   `npm install ./johanwistbacka-node-red-contrib-sw-light-0.1.32.tgz --ignore-scripts --no-audit --no-fund`.
    Use the add-on's supported local package installation mechanism if its terminal
    does not expose that user directory/npm. Restart Node-RED/the Node-RED add-on
    and reload the editor so the updated runtime and HTML are both loaded.

@@ -123,13 +123,20 @@ test('registered HA server constructor and SW Light work together without any HA
         const integration = haRequire('./dist/homeAssistant/index.js');
         const originalConnect = Websocket.prototype.connect, originalClose = Websocket.prototype.close;
         const calls = [], nodes = new Map(); let SWLight, unsubscribeCount = 0, transportReady = true;
-        const RED = { settings: { userDir }, _: value => value, comms: { publish: () => {} },
+        const settings = new Map(), context = new Map();
+        const RED = { settings: { userDir, get: key => settings.get(key),
+            set: async (key, value) => { settings.set(key, value); } },
+            log: { info: () => {}, warn: () => {}, error: assert.fail },
+            _: value => value, comms: { publish: () => {} },
             nodes: { getType: type => type === 'server' ? Server : SWLight, getNode: id => nodes.get(id),
                 registerType: (_type, ctor) => { SWLight = ctor; },
                 createNode: (node, cfg) => {
                     const emitter = new EventEmitter(); node.on = emitter.on.bind(emitter); node.emit = emitter.emit.bind(emitter);
                     node.id = cfg.id; node.type = cfg.type; node.credentials = { host: 'http://127.0.0.1:1', access_token: 'test-only-not-used' };
-                    node.context = () => ({ global: { set: () => {} } });
+                    node.context = () => ({ global: {
+                        get: (key, _store, done) => done(null, context.get(key)),
+                        set: (key, value, _store, done) => { context.set(key, value); done?.(); }
+                    } });
                     node.statuses = []; node.status = status => node.statuses.push(status); node.send = () => {}; node.debug = () => {}; node.warn = () => {}; node.log = () => {}; node.error = assert.fail;
                     nodes.set(node.id, node);
                 } } };
@@ -147,6 +154,9 @@ test('registered HA server constructor and SW Light work together without any HA
         let node, server, lazyServer;
         try {
             server = new Server({ id: 'sw-light-real-server', type: 'server', version: 6, addon: false, enableGlobalContextStore: false });
+            if (Number(haRequire('./package.json').version.split('.')[1]) >= 84) {
+                await haRequire('./dist/common/services/StorageService/index.js').default.whenReady();
+            }
             assert.equal(loadIntegration(RED), integration);
             require('../nodes/sw-light')(RED);
             node = new SWLight({ id: 'sw-light-real-node', type: 'sw-light', server: server.id, entityId: 'light.example', action: 'on', brightnessPct: 70, autoMaxPct: 80 });

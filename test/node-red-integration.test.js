@@ -10,6 +10,11 @@ test('Node-RED creates and resolves the published HA config node for production 
         const req = createRequire(path.join(userDir, 'package.json'));
         const helper = req('node-red-node-test-helper');
         helper.init(req.resolve('node-red'), { userDir });
+        // The helper's default settings.get delegates to an uninitialized
+        // runtime. Model its documented get/set API for provider context storage.
+        const settings = new Map();
+        helper.settings({ userDir, get: key => settings.get(key),
+            set: async (key, value) => { settings.set(key, value); } });
         const haReq = createRequire(req.resolve('node-red-contrib-home-assistant-websocket/package.json'));
         const globals = haReq('./dist/globals.js'), previousRED = globals.RED;
         const Server = haReq('./dist/nodes/config-server/index.js').default;
@@ -48,6 +53,9 @@ test('Node-RED creates and resolves the published HA config node for production 
             assert.ok(server instanceof Server);
             assert.equal(runtimeRED.nodes.getNode('ha-server'), server);
             const client = provider.getHomeAssistant(server);
+            if (Number(haReq('./package.json').version.split('.')[1]) >= 84) {
+                await haReq('./dist/common/services/StorageService/index.js').default.whenReady();
+            }
             assert.equal(connections, 1);
             const input = (target = node) => new Promise(resolve => {
                 const complete = target._complete;
@@ -64,11 +72,12 @@ test('Node-RED creates and resolves the published HA config node for production 
             // unready. Its listeners must leave the shared provider untouched.
             const waiting = helper.getNode('waiting');
             const listenerCount = () => client.eventBus.eventNames().reduce((sum, event) => sum + client.eventBus.listenerCount(event), 0);
-            const beforeWaiting = listenerCount();
             assert.ok(await input(waiting));
-            assert.equal(listenerCount(), beforeWaiting + 6);
+            // Startup may already have attached while provider storage initialized.
+            // Measure the close delta, not the timing of the earlier input.
+            const withWaiting = listenerCount();
             await waiting.close(false);
-            assert.equal(listenerCount(), beforeWaiting);
+            assert.equal(listenerCount(), withWaiting - 6);
             const waitingStatuses = waiting.status.getCalls().filter(call => call.thisValue === waiting).length;
             client.websocket.connectionState = 1;
             client.websocket.onClientStates({ 'light.example': { entity_id: 'light.example', state: 'off', attributes: { supported_color_modes: ['brightness'], supported_features: 32 } } });

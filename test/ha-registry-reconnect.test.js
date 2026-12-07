@@ -151,6 +151,17 @@ test('newer published providers retain the known registry disconnect defect',
         }
     });
 
+test('HA contrib 0.84+ registry updates survive disconnect and resume without the repair',
+    { skip: !providerVersion || !/^0\.(84|85)\./.test(providerVersion) }, t => {
+        const f = fixture(t);
+        for (const name of ['Area', 'Device', 'Entity', 'Floor', 'Label']) {
+            const result = run(f, name, 'disconnect');
+            assert.equal(result.status, 0, name + ': ' + result.stderr);
+            assert.match(result.stdout, /PASSED/);
+            assert.equal(result.stderr, '');
+        }
+    });
+
 test('published registry refresh crashes before repair and recovers after repair for all five registries', optional, t => {
     const f = fixture(t);
     const registries = ['Area', 'Device', 'Entity', 'Floor', 'Label'];

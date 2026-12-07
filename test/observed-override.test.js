@@ -12,7 +12,7 @@ for (const scenario of ['suppress automatic OFF', 'release at 80%', 'allow manua
         // Deliberately stale provider collection: raw subscribed HA observations
         // must suffice, including for an OFF node that has never received input.
         const client = { isConnected: true, eventBus: new EventEmitter(), websocket: {
-            isStatesLoaded: true, getState: () => state(239), getStates: () => ({}), getServices: () => ({}),
+            isStatesLoaded: true, send: async () => ({}), getState: () => state(239), getStates: () => ({}), getServices: () => ({}),
             subscribeMessage: async fn => { listeners.add(fn); return () => listeners.delete(fn); },
             callService: async (_domain, service, data, target) => calls.push({ service, data, target }) } };
         let Constructor;
@@ -68,7 +68,8 @@ test('idle node retries provider initialization and observes without any input',
         await new Promise(resolve => setTimeout(resolve, 20));
         assert.ok(resolutions > 0); assert.equal(callback, undefined);
         client = { isConnected: true, eventBus: new EventEmitter(), websocket: {
-            isStatesLoaded: true, getState: () => ({ state: 'off', attributes: {} }),
+            isStatesLoaded: true, send: async () => ({}), getState: () => ({ state: 'off', attributes: {} }),
+            getStates: () => ({}), getServices: () => ({}), callService: async () => ({}),
             subscribeMessage: async fn => { callback = fn; return () => {}; } } };
         await new Promise(resolve => setTimeout(resolve, 1050));
         assert.equal(typeof callback, 'function');

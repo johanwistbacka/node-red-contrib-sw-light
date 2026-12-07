@@ -8,6 +8,7 @@ function fixture() {
     let releases = 0, records = { label: [{ label_id: 'cozy' }], entity: [], device: [], area: [] };
     const ha = { eventBus: bus, isConnected: true, websocket: { isStatesLoaded: true,
         getState: id => ({ entity_id: id, state: 'off' }),
+        getStates: () => ({}), getServices: () => ({}), callService: assert.fail,
         send: async message => { requests.push(message); return structuredClone(records[message.type.split('/')[1].replace('_registry','')]); },
         subscribeMessage: async (callback, message) => { subscriptions.push({ callback, message }); return () => { releases++; }; } } };
     const adapter = createAdapter({ nodes: { getNode: () => ({ type: 'server', config: {} }) } }, 'server', { getHomeAssistant: () => ha });

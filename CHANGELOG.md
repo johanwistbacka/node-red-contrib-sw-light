@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.32 — Provider API checks instead of minor-version lockouts
+
+- Accept stable HA contrib >=0.80.3 <1.0.0 and replace the per-minor runtime allowlist with shared-client API checks. Routine provider minor updates no longer require a new SW Light version solely for the version number; future API behavior changes may still need adaptation.
+- Validate state/service/registry transport methods, subscriptions, event-bus cleanup and readiness flags before using the client. On every failed resolution, detach the previous client and clear cached observations; reject missing APIs with a controlled diagnostic. Preserve credential ownership and server.read protection.
+- Verify published HA contrib 0.84.0 and 0.85.0–0.85.2 alongside all four previously tested versions. Test later-version fixtures, incompatible APIs, failed replacements and recovery. Update integration harnesses for the provider's context-storage initialization.
+- Verify the upstream registry-disconnect fix without the repair on 0.84/0.85. Keep the opt-in repair limited to 0.80.3/0.81.0. Update the development lockfile to provider 0.85.2 and JSONata 2.3.0; older supported providers retain their known risks.
+- Refresh installation documentation and correct a stray README sentence fragment. Local candidate; publication and active Node-RED installation require separate authorization.
+
 ## 0.1.31 — HA contrib 0.82/0.83 compatibility
 
 - Expand the npm peer dependency and runtime provider guard to >=0.80.3 <0.84.0, resolving SW Light's peer conflict with HA contrib 0.83.0.

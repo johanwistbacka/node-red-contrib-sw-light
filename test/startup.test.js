@@ -26,7 +26,7 @@ test('Flow.start before client initialization: real adapter retries on input, re
     const input = () => new Promise(resolve => node.emit('input', {}, () => {}, resolve));
     assert.ok(await input()); assert.match(statuses.at(-1).text, /^HA NOT READY · \d{2}\/\d{2} \d{2}:\d{2}:\d{2}$/); assert.equal(calls.length, 0);
     client = { isConnected: true, eventBus: new EventEmitter(), websocket: {
-        isStatesLoaded: true, getState: () => structuredClone(state), getStates: () => ({}), getServices: () => ({}),
+        isStatesLoaded: true, send: async () => ({}), getState: () => structuredClone(state), getStates: () => ({}), getServices: () => ({}),
         subscribeMessage: async () => () => {}, callService: async (...args) => calls.push(args) } };
     assert.equal(await input(), undefined); assert.equal(calls[0][1], 'turn_on'); assert.equal(calls[0][2].brightness, 239);
     client.isConnected = false; client.eventBus.emit('ha_client:close');

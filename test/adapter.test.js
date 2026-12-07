@@ -7,17 +7,92 @@ const { createAdapter } = require('../lib/ha-adapter');
 function fixture(connected = true) {
     const bus = new EventEmitter(); let callback, unsubscribeCount = 0, subscribeCount = 0;
     const ha = { isConnected: connected, eventBus: bus, websocket: {
-        isStatesLoaded: true, getState: id => ({ entity_id: id, state: 'off' }), getStates: () => ({}), getServices: () => ({}),
+        isStatesLoaded: true, send: async () => ({}), getState: id => ({ entity_id: id, state: 'off' }), getStates: () => ({}), getServices: () => ({}),
         subscribeMessage: async (fn, wire, options) => { subscribeCount++; callback = fn;
             assert.deepEqual(wire, { type: 'subscribe_events', event_type: 'state_changed' }); assert.equal(options.resubscribe, true);
             return () => { unsubscribeCount++; }; }, callService: async () => ({}) } };
     const server = { id: 'server', type: 'server', config: {} };
     let currentClient = ha;
-    const RED = { nodes: { getNode: () => server } }, integration = { getHomeAssistant: node => { assert.equal(node, server); return currentClient; } };
-    return { adapter: createAdapter(RED, 'server', integration), bus, ha,
+    const RED = { nodes: { getNode: () => server } }, integration = { getHomeAssistant: node => { assert.equal(node, server); if (currentClient instanceof Error) throw currentClient; return currentClient; } };
+    return { adapter: createAdapter(RED, 'server', integration), bus, ha, server,
         emit: (state, id = 'light.example') => callback({ data: { entity_id: id, new_state: state } }),
         replace: client => { currentClient = client; },
         counts: () => ({ subscribeCount, unsubscribeCount }) };
+}
+
+for (const missing of ['getState', 'getStates', 'getServices', 'callService', 'send', 'subscribeMessage',
+    'eventBus.on', 'eventBus.removeListener', 'isConnected', 'isStatesLoaded']) {
+    test(`incompatible provider contract fails closed before dispatch: ${missing}`, async () => {
+        const f = fixture();
+        let serviceCalls = 0;
+        f.ha.websocket.callService = async () => { serviceCalls++; };
+        if (missing.startsWith('eventBus.')) f.ha.eventBus[missing.split('.')[1]] = undefined;
+        else if (missing === 'isConnected') f.ha.isConnected = undefined;
+        else f.ha.websocket[missing] = undefined;
+        await assert.rejects(f.adapter.resolve(), { eventType: 'unsupported',
+            message: new RegExp('HA contrib client API incompatible:.*' + missing.replace('.', '\\.')) });
+        assert.equal(f.adapter.connected(), false);
+        await assert.rejects(f.adapter.call('light', 'turn_on', {}), /HA NOT READY/);
+        assert.equal(serviceCalls, 0);
+        await f.adapter.close();
+    });
+}
+
+test('incompatible replacement detaches the old client and recovers after API restoration', async () => {
+    const f = fixture(), replacement = fixture();
+    await f.adapter.resolve();
+    await f.adapter.subscribe('light.example', () => {}, () => {}, assert.fail);
+    await new Promise(setImmediate);
+    const service = replacement.ha.websocket.callService;
+    replacement.ha.websocket.callService = undefined;
+    f.replace(replacement.ha);
+    await assert.rejects(f.adapter.resolve(), /API incompatible/);
+    assert.equal(f.adapter.connected(), false);
+    assert.equal(f.bus.eventNames().length, 0);
+    assert.equal(f.counts().unsubscribeCount, 1);
+    replacement.ha.websocket.callService = service;
+    await f.adapter.resolve();
+    await new Promise(setImmediate);
+    assert.equal(f.adapter.connected(), true);
+    await f.adapter.close();
+    assert.equal(replacement.bus.eventNames().length, 0);
+    assert.equal(replacement.counts().unsubscribeCount, 1);
+});
+
+for (const failure of ['missing client', 'missing websocket', 'missing event bus', 'accessor throws',
+    'invalid server', 'missing config', 'mutated removeListener']) {
+    test(`failed resolution revokes old subscriptions and cached state: ${failure}`, async () => {
+        const f = fixture();
+        await f.adapter.resolve();
+        await f.adapter.subscribe('light.example', () => {}, () => {}, assert.fail);
+        await new Promise(setImmediate);
+        f.emit({ entity_id: 'light.example', state: 'on' });
+        const removeListener = f.bus.removeListener;
+        if (failure === 'missing client') f.replace(undefined);
+        if (failure === 'missing websocket') f.replace({ ...f.ha, websocket: undefined });
+        if (failure === 'missing event bus') f.replace({ ...f.ha, eventBus: undefined });
+        if (failure === 'accessor throws') f.replace(new Error('private-accessor-detail'));
+        if (failure === 'invalid server') f.server.type = 'not-a-server';
+        if (failure === 'missing config') f.server.config = undefined;
+        if (failure === 'mutated removeListener') f.bus.removeListener = undefined;
+        await assert.rejects(f.adapter.resolve(), error => {
+            assert.ok(['unsupported', 'unavailable', 'config_error'].includes(error.eventType));
+            assert.doesNotMatch(error.message, /private-accessor-detail|TypeError/);
+            return true;
+        });
+        assert.equal(f.adapter.connected(), false);
+        assert.equal(f.adapter.state('light.example'), undefined);
+        assert.equal(f.bus.eventNames().length, 0);
+        assert.equal(f.counts().unsubscribeCount, 1);
+        await assert.rejects(f.adapter.call('light', 'turn_on', {}), /HA NOT READY/);
+        f.bus.removeListener = removeListener;
+        f.server.type = 'server'; f.server.config = {}; f.replace(f.ha);
+        await f.adapter.resolve(); await new Promise(setImmediate);
+        assert.equal(f.adapter.connected(), true);
+        await f.adapter.close();
+        assert.equal(f.bus.eventNames().length, 0);
+        assert.equal(f.counts().unsubscribeCount, 2);
+    });
 }
 test('adapter uses shared client, raw state events and removes every listener', async () => {
     const f = fixture(), states = [], ready = [];

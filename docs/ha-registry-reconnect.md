@@ -114,3 +114,15 @@ HA contrib 0.82.0 and 0.83.0. Runtime API compatibility in SW Light 0.1.31 does
 not fix this provider defect. The repair CLI still refuses those versions; do
 not relabel provider metadata to bypass its version guard. A separately reviewed
 repair or upstream fix is needed for those versions.
+
+## Compatibility review — 2026-12-07
+
+The published 0.84.0 and 0.85.0/0.85.1/0.85.2 providers catch registry refresh
+rejections while disconnected. Automated tests exercise all five registries:
+the standard unpatched provider retains the previous data, reconnects and
+receives later updates without the SW Light repair. Errors while connected are
+still rethrown by the provider; this check does not establish that every registry
+error is handled or that live HA restart recovery has been tested.
+
+The repair CLI continues to refuse those newer providers and is not required
+for the verified disconnect case. Never alter provider metadata to bypass it.
