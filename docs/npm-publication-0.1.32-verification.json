@@ -1,0 +1,20 @@
+{
+  "version": "0.1.32",
+  "latest": "0.1.32",
+  "sha256": "989ff3919400c1669f05639b01e48f612aa44a4f5f72861e2d498ac3377575ea",
+  "integrity": "sha512-2iQ2DW5PbLk8M1eF6kJ7vJPlxDSHcMqRbJ5nuXM1DEpFlue9+XiGihg7JIjqtKmDTBjPxz/tE0w3fCREeJZrhg==",
+  "tarball": "https://registry.npmjs.org/@johanwistbacka/node-red-contrib-sw-light/-/node-red-contrib-sw-light-0.1.32.tgz",
+  "fileCount": 20,
+  "allFilesMatch": true,
+  "peerDependencies": {
+    "node-red-contrib-home-assistant-websocket": ">=0.80.3 <1.0.0"
+  },
+  "releaseCommit": "00bdf15adf911259b42fab72e83b012622982edf",
+  "gitTag": "v0.1.32",
+  "githubRelease": "https://github.com/johanwistbacka/node-red-contrib-sw-light/releases/tag/v0.1.32",
+  "githubDownloadedArchiveMatches": true,
+  "nodeRedCatalogue": "https://flows.nodered.org/node/@johanwistbacka/node-red-contrib-sw-light",
+  "nodeRedCatalogueVersion": "0.1.32",
+  "nodeRedCatalogueUpdateConfirmation": "Updated @johanwistbacka/node-red-contrib-sw-light (0.1.32)",
+  "liveInstallationPerformed": false
+}

@@ -27,10 +27,46 @@ av aktiv Node-RED/HA ingår.
 
 ## Efterkontroller
 
-Kvar vid förberedelsen: GitHub-release/tagg/commit, npm-version och latest,
-nedladdade distributionsbytes och Node-RED Flow Library. En lyckad CLI-kvittens
-ska inte ensam beskrivas som verifierad distribution. Resultaten läggs till
-här efter de faktiska kontrollerna.
+Efter npm:s behandlingsfördröjning verifierades **0.1.32 som latest** direkt i
+registry. Publicerat arkiv laddades ned och både SHA-256 och samtliga 20 packfiler
+matchar kandidaten. PeerDependency i distributionen är `>=0.80.3 <1.0.0`.
+Fullständiga resultat finns i `npm-publication-0.1.32-verification.json`.
+
+Node-RED Flow Library uppdaterades genom Add node-formuläret och bekräftade
+`Updated @johanwistbacka/node-red-contrib-sw-light (0.1.32)`.
+Både sidrubrik och Node Info visar 0.1.32:
+https://flows.nodered.org/node/@johanwistbacka/node-red-contrib-sw-light
+
+npm-version:
+https://www.npmjs.com/package/@johanwistbacka/node-red-contrib-sw-light/v/0.1.32
+
+Distributionskontroll: **PASS** för npm och GitHub. Kataloguppdatering: **PASS**.
+Mänskligt publiceringsgodkännande: mottaget före publiceringen.
+Aktiv installation och produktionsverifiering: **NOT VERIFIED/inte utfört**.
+Node-RED kan hämta den nya paketversionen efter att dess paketlista uppdateras;
+detta är inte bevis för att den redan installerats i den aktiva miljön.
+
+Ingen ombyggnad eller ändring av publicerade paketbytes har gjorts.
+Säkerhetsgranskningens metod och tidigare redovisade begränsningar är oförändrade.
+Efter en separat installation ska Node-RED startas om och editorn laddas om.
 
 Förberedelsens changelog och rapporter beskriver kandidatens dåvarande lokala
 status; detta dokument redovisar det senare publiceringsgodkännandet och utfallet.
+
+## Git och autentisering
+
+- Release-commit: `00bdf15adf911259b42fab72e83b012622982edf`, `Release 0.1.32`.
+- Annoterad tagg `v0.1.32` pekar på release-commiten, verifierat lokalt och remote.
+  Main pushades före taggen. Befintliga ospårade historikdokument/TODO bevarades.
+- GitHub-release: https://github.com/johanwistbacka/node-red-contrib-sw-light/releases/tag/v0.1.32
+- Releasen är publicerad som senaste release, inte draft eller prerelease.
+  Arkivet och en separat checksummefil finns som assets. Det nedladdade
+  GitHub-arkivet matchar kandidatens SHA-256. Alla 20 paketfiler i taggen matchar
+  det frysta manifestet.
+- npm-kontot verifierades som `johanwistbacka`. Johan slutförde inloggning och
+  publiceringens separata tvåfaktorsbekräftelse i den inbyggda webbläsaren.
+  En separat skyddad temporär npm-konfiguration användes och togs bort efter
+  avslutad publicering; den ordinarie npm-konfigurationen ändrades inte.
+- npm publish avslutades med status 0 och
+  `+ @johanwistbacka/node-red-contrib-sw-light@0.1.32`, men meddelade att paketet
+  behandlas före tillgänglighet. Ingen ombyggnad eller ompublicering utförs.
